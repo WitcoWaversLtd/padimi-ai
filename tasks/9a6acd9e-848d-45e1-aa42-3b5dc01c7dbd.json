@@ -1,0 +1,8 @@
+{
+  "id": "9a6acd9e-848d-45e1-aa42-3b5dc01c7dbd",
+  "agent": "codex",
+  "state": "failed",
+  "createdAt": "2026-12-18T01:16:12.390Z",
+  "updatedAt": "2026-12-18T01:16:12.515Z",
+  "error": "Agent exited (1)"
+}

@@ -1,0 +1,14 @@
+{
+  "host": "127.0.0.1",
+  "port": 8765,
+  "projectPath": "/Users/mac/Projects/padimi-ai",
+  "mode": "approval-gated-read-only",
+  "allowTaskExecution": true,
+  "allowFileWrites": false,
+  "allowGitMutation": false,
+  "allowDeployment": false,
+  "enabledAgents": {
+    "codex": true,
+    "opencode": true
+  }
+}

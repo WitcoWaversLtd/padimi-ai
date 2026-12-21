@@ -1,0 +1,8 @@
+{
+  "id": "f804240e-5e85-4177-87b8-41aad364e21a",
+  "agent": "opencode",
+  "state": "interrupted",
+  "createdAt": "2026-12-19T18:50:37.837Z",
+  "updatedAt": "2026-12-21T20:26:27.942Z",
+  "error": "Bridge restarted with unknown job state; resubmit for a new approval."
+}

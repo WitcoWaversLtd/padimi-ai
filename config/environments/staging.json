@@ -1,0 +1,13 @@
+{
+  "tenantId": "staging-tenant",
+  "aiProvider": {
+    "type": "mock",
+    "description": "Staging mock provider"
+  },
+  "logLevel": "info",
+  "features": {
+    "tenantIsolation": true,
+    "aiAgents": true,
+    "integrations": true
+  }
+}

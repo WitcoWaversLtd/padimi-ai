@@ -1,0 +1,13 @@
+{
+  "tenantId": "dev-tenant",
+  "aiProvider": {
+    "type": "mock",
+    "description": "Development mock provider"
+  },
+  "logLevel": "debug",
+  "features": {
+    "tenantIsolation": true,
+    "aiAgents": true,
+    "integrations": true
+  }
+}

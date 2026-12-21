@@ -1,0 +1,23 @@
+# Dependencies
+node_modules/
+
+# Database
+database.sqlite
+
+# Logs
+logs/
+results/
+
+# Environment variables
+.env
+
+# Vite/Build artifacts
+dist/
+/.vite/
+
+# Swap
+*.swp
+*.swo
+
+# OS
+.DS_Store

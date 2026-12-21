@@ -1,0 +1,13 @@
+{
+  "tenantId": "tenant-001",
+  "aiProvider": {
+    "type": "openai",
+    "description": "Production AI provider"
+  },
+  "logLevel": "warn",
+  "features": {
+    "tenantIsolation": true,
+    "aiAgents": true,
+    "integrations": true
+  }
+}

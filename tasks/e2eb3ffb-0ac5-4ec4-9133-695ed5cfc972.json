@@ -1,0 +1,8 @@
+{
+  "id": "e2eb3ffb-0ac5-4ec4-9133-695ed5cfc972",
+  "agent": "codex",
+  "state": "completed",
+  "createdAt": "2026-12-19T23:19:20.767Z",
+  "updatedAt": "2026-12-19T23:19:28.260Z",
+  "result": "I couldn’t read `README.md` because the environment denied filesystem access, so I can’t reliably summarize its purpose."
+}

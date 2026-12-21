@@ -1,0 +1,8 @@
+{
+  "id": "67a3ef3f-b8ef-4fe7-a158-ce40bc29572b",
+  "agent": "opencode",
+  "state": "failed",
+  "createdAt": "2026-12-19T22:32:19.298Z",
+  "updatedAt": "2026-12-19T22:42:32.695Z",
+  "error": "Timed out: session/prompt"
+}

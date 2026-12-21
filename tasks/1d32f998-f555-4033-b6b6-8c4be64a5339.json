@@ -1,0 +1,9 @@
+{
+  "id": "1d32f998-f555-4033-b6b6-8c4be64a5339",
+  "agent": "codex",
+  "state": "interrupted",
+  "createdAt": "2026-12-20T01:54:50.497Z",
+  "updatedAt": "2026-12-21T20:26:27.344Z",
+  "task": "Read the bridge overview.",
+  "error": "Bridge restarted with unknown job state; resubmit for a new approval."
+}
