@@ -46,6 +46,7 @@ try { db.exec("ALTER TABLE tenants ADD COLUMN status TEXT NOT NULL DEFAULT 'acti
 try { db.exec("ALTER TABLE access_users ADD COLUMN username TEXT"); } catch {}
 try { db.exec("ALTER TABLE access_users ADD COLUMN password_salt TEXT"); } catch {}
 try { db.exec("ALTER TABLE access_users ADD COLUMN password_hash TEXT"); } catch {}
+try { db.exec("ALTER TABLE auth_sessions ADD COLUMN last_seen_at TEXT"); } catch {}
 
 export const DEMO_PASSWORD = "PadiMi2026!";
 
@@ -109,6 +110,7 @@ CREATE TABLE IF NOT EXISTS auth_sessions (
   token_hash TEXT PRIMARY KEY,
   user_id TEXT NOT NULL,
   created_at TEXT NOT NULL,
+  last_seen_at TEXT,
   expires_at TEXT NOT NULL,
   FOREIGN KEY (user_id) REFERENCES access_users(user_id)
 );
@@ -224,20 +226,28 @@ export function authenticate(username, password) {
   return user;
 }
 
+export const SESSION_IDLE_MS = 15 * 60 * 1000;
+
 export function createSession(userId, hours = 10 * 365 * 24) {
   const token = randomBytes(32).toString("hex");
   const tokenHash = createHash("sha256").update(token).digest("hex");
   const now = Date.now();
-  db.prepare("INSERT INTO auth_sessions (token_hash, user_id, created_at, expires_at) VALUES (?, ?, ?, ?)").run(
-    tokenHash, userId, new Date(now).toISOString(), new Date(now + hours * 3600 * 1000).toISOString());
+  db.prepare("INSERT INTO auth_sessions (token_hash, user_id, created_at, last_seen_at, expires_at) VALUES (?, ?, ?, ?, ?)").run(
+    tokenHash, userId, new Date(now).toISOString(), new Date(now).toISOString(), new Date(now + hours * 3600 * 1000).toISOString());
   return token;
 }
 
-export function userForToken(token) {
+export function userForToken(token, now = Date.now()) {
   if (!token) return null;
   const tokenHash = createHash("sha256").update(token).digest("hex");
   const session = db.prepare("SELECT * FROM auth_sessions WHERE token_hash = ?").get(tokenHash);
-  if (!session || new Date(session.expires_at).getTime() < Date.now()) return null;
+  if (!session || new Date(session.expires_at).getTime() < now) return null;
+  const lastSeen = new Date(session.last_seen_at || session.created_at).getTime();
+  if (now - lastSeen > SESSION_IDLE_MS) {
+    destroySession(token);
+    return null;
+  }
+  db.prepare("UPDATE auth_sessions SET last_seen_at = ? WHERE token_hash = ?").run(new Date(now).toISOString(), tokenHash);
   const user = getUser(session.user_id);
   return user && user.status === "active" ? user : null;
 }
@@ -291,10 +301,10 @@ export function accessibleTenants(userId) {
 export function can(userId, permissionKey, tenantId = null) {
   const user = getUser(userId);
   if (!user || user.status !== "active") return false;
-  if (user.is_platform_admin) return true;
+  if (permissionKey.startsWith("platform.")) return Boolean(user.is_platform_admin);
+  if (user.is_platform_admin && !tenantId) return false;
   const perms = permissionsFor(userId);
   if (!perms.includes(permissionKey)) return false;
-  if (permissionKey.startsWith("platform.")) return false;
   if (tenantId) {
     return membershipsFor(userId).some((m) => m.tenant_id === tenantId && (ROLE_PERMISSIONS[m.role_key] || []).includes(permissionKey));
   }

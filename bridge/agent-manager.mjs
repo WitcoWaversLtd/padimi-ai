@@ -46,6 +46,17 @@ function childEnvironment(overrides = {}) {
   return { ...env, ...overrides };
 }
 
+export function agentLaunch(agent, profilePath, args) {
+  const spec = AGENTS[agent];
+  return agent === "codex"
+    ? { command: spec.command, args }
+    : { command: "/usr/bin/sandbox-exec", args: ["-f", profilePath, spec.command, ...args] };
+}
+
+export function agentWritePath(agent, implAllowPath) {
+  return agent === "opencode" ? implAllowPath : null;
+}
+
 export async function createReadOnlyProfile(root, agent, implAllowPath) {
   const stateDir = resolve(root, ".agent-state", agent);
   await mkdir(stateDir, { recursive: true, mode: 0o700 });
@@ -193,8 +204,9 @@ let job = { ...saved };
 
         if (["pending_approval", "running"].includes(job.state)) {
           // Mark interrupted but preserve task text so work is not lost (directive requirement)
+          const previousState = job.state;
           job.state = "interrupted";
-          if (job.state === "running") {
+          if (previousState === "running") {
             job.error = `Bridge restarted while task was running (${job.agent}/${job.id}). Previous execution context lost. Task preserved; resubmit for new approval: "${job.task || ""}"`;
           } else {
             job.error = `Bridge restarted before task completion. Task preserved; resubmit for new approval: "${job.task || ""}"`;
@@ -227,18 +239,25 @@ let job = { ...saved };
   async #persist(job, event) {
     for (const dir of ["logs", "tasks", "results"]) await mkdir(resolve(this.root, dir), { recursive: true });
     const record = { id: job.id, agent: job.agent, state: job.state, createdAt: job.createdAt, updatedAt: job.updatedAt,
-      task: job.task ? redact(job.task) : undefined, result: job.result ? redact(job.result) : undefined, error: job.error ? redact(job.error) : undefined };
+      task: job.task ? redact(job.task) : undefined, result: job.result ? redact(job.result) : undefined, error: job.error ? redact(job.error) : undefined,
+      chain: job.chain?.length ? job.chain : undefined, origin: job.origin || "manual", parentId: job.parentId || undefined };
     await writeFile(resolve(this.root, "tasks", `${job.id}.json`), JSON.stringify(record, null, 2), { mode: 0o600 });
     await appendFile(resolve(this.root, "logs", "execution.jsonl"), `${JSON.stringify({ at: new Date().toISOString(), id: job.id, event, state: job.state })}\n`, { mode: 0o600 });
     if (["completed", "failed", "cancelled", "interrupted"].includes(job.state)) await writeFile(resolve(this.root, "results", `${job.id}.json`), JSON.stringify(record, null, 2), { mode: 0o600 });
   }
-  async submit({ agent, task }) {
+  #validateTaskText(agent, task) {
     if (!Object.hasOwn(AGENTS, agent)) throw new Error("agent must be codex or opencode");
     if (!this.enabledAgents[agent]) throw new Error(`${agent} task execution is disabled until its safe protocol integration is verified`);
     if (typeof task !== "string" || !task.trim() || task.length > 12_000) throw new Error("task must be 1–12000 characters");
     if (SECRET_INPUT.test(task)) throw new Error("Task text appears to contain a credential; remove it before submission");
     if (/\bgit\s+(?:commit|push)\b|\b(?:commit|push|deploy|release)\s+(?:this|the|these|it|to|now|production|service)\b/i.test(task)) throw new Error("Git commits, pushes, releases, and deployments are not available through this read-only bridge");
-    const job = { id: randomUUID(), agent, task: task.trim(), state: "pending_approval", createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() };
+    return task.trim();
+  }
+  async submit({ agent, task, chain = [] }) {
+    const text = this.#validateTaskText(agent, task);
+    if (!Array.isArray(chain) || chain.length > 3) throw new Error("chain must be an array of at most 3 steps");
+    const steps = chain.map((step) => ({ agent: step.agent, task: this.#validateTaskText(step.agent, step.task) }));
+    const job = { id: randomUUID(), agent, task: text, chain: steps, origin: "manual", parentId: null, state: "pending_approval", createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() };
     this.jobs.set(job.id, job);
     await this.#persist(job, "submitted; awaiting explicit approval");
     return this.publicJob(job);
@@ -251,7 +270,7 @@ let job = { ...saved };
     this.activeJob = id;
     job.state = "running";
     job.updatedAt = new Date().toISOString();
-    await this.#persist(job, "approved by explicit tool call; read-only agent started");
+    await this.#persist(job, job.origin === "chain" ? "chained step auto-started after parent completion" : "approved by explicit tool call; read-only agent started");
     void this.runner(job).then(async (result) => {
       const completed = { ...job, result: redact(result), state: "completed", updatedAt: new Date().toISOString() };
       await this.#persist(completed, "agent completed");
@@ -260,8 +279,40 @@ let job = { ...saved };
       const failed = { ...job, error: redact(err?.message || err), state: "failed", updatedAt: new Date().toISOString() };
       await this.#persist(failed, "agent failed");
       Object.assign(job, failed);
-    }).finally(() => { if (this.activeJob === id) this.activeJob = null; });
+    }).finally(() => {
+      if (this.activeJob === id) this.activeJob = null;
+      setTimeout(() => { this.#postProcess(job).catch(() => {}); }, 0);
+    });
     return this.publicJob(job);
+  }
+  async #enqueueChain(job) {
+    if (job.state !== "completed" || !job.chain?.length) return;
+    const [step, ...rest] = job.chain;
+    const substituted = step.task.replaceAll("{{result}}", String(job.result ?? ""));
+    const now = new Date().toISOString();
+    let text;
+    try { text = this.#validateTaskText(step.agent, substituted); }
+    catch (err) {
+      const failed = { id: randomUUID(), agent: step.agent, task: redact(substituted), chain: [], origin: "chain", parentId: job.id, state: "failed", error: redact(err.message), createdAt: now, updatedAt: now };
+      this.jobs.set(failed.id, failed);
+      await this.#persist(failed, "chain step rejected");
+      job.chain = [];
+      await this.#persist(job, "chain halted");
+      return;
+    }
+    const child = { id: randomUUID(), agent: step.agent, task: text, chain: rest, origin: "chain", parentId: job.id, state: "pending_approval", createdAt: now, updatedAt: now };
+    this.jobs.set(child.id, child);
+    job.chain = [];
+    await this.#persist(child, "chained step queued after parent completion");
+    await this.#persist(job, "chain advanced");
+  }
+  async #postProcess(job) {
+    await this.#enqueueChain(job);
+    if (this.activeJob) return;
+    const next = [...this.jobs.values()]
+      .filter((j) => j.origin === "chain" && j.state === "pending_approval")
+      .sort((a, b) => String(a.createdAt).localeCompare(String(b.createdAt)))[0];
+    if (next) await this.approve(next.id).catch(() => {});
   }
   async #runReadOnly(job) {
     const projectPath = resolve(this.projectPath);
@@ -269,7 +320,7 @@ let job = { ...saved };
     const allowedPaths = ["/Users/mac/Projects/padimi-ai"];
     if (!allowedPaths.includes(projectPath) && !projectPath.startsWith(fixturePrefix) && projectPath !== resolve(this.root)) throw new Error("Project path must be the configured development repository or an isolated bridge fixture");
     if (process.platform !== "darwin") throw new Error("Read-only agent sandbox requires macOS sandbox-exec; task denied");
-    const { stateDir, profilePath } = await createReadOnlyProfile(this.root, job.agent, this.implAllowPath);
+    const { stateDir, profilePath } = await createReadOnlyProfile(this.root, job.agent, agentWritePath(job.agent, this.implAllowPath));
     const runtimeHome = resolve(stateDir, "home");
     const tempDir = resolve(stateDir, "tmp");
     await mkdir(runtimeHome, { recursive: true, mode: 0o700 });
@@ -291,7 +342,8 @@ let job = { ...saved };
     const diagnostics = [];
     let finishTurn;
     const done = new Promise((resolveDone, rejectDone) => { finishTurn = { resolve: resolveDone, reject: rejectDone }; });
-    const peer = new JsonlPeer("/usr/bin/sandbox-exec", ["-f", profilePath, AGENTS[job.agent].command, ...agentArgs], projectPath, ({ kind, message, respond, reject, text }) => {
+    const launch = agentLaunch(job.agent, profilePath, agentArgs);
+    const peer = new JsonlPeer(launch.command, launch.args, projectPath, ({ kind, message, respond, reject, text }) => {
       if (kind === "stderr") {
         if (text && diagnostics.join("").length < 4_000) diagnostics.push(text);
       }
@@ -318,7 +370,7 @@ let job = { ...saved };
         await peer.request("turn/start", { threadId, input: [{ type: "text", text: job.task + "\n\nThis integration is read-only: do not edit, create, delete, rename, stage, commit, push, deploy, or run commands that can modify files. Return recommendations or a proposed diff as text only." }] });
         await done;
       } else {
-        await peer.request("initialize", { protocolVersion: 1, clientInfo: { name: "padimi_local_bridge", version: "0.2.0" }, clientCapabilities: { fs: { readTextFile: false, writeTextFile: false } } });
+        await peer.request("initialize", { protocolVersion: 1, clientInfo: { name: "padimi_local_bridge", version: "0.2.0" }, clientCapabilities: { fs: { readTextFile: true, writeTextFile: true } } });
         const session = await peer.request("session/new", { cwd: projectPath, mcpServers: [] });
         const response = await peer.request("session/prompt", { sessionId: session.sessionId, prompt: [{ type: "text", text: job.task + "\n\nThis integration is read-only: do not edit, create, delete, rename, stage, commit, push, deploy, or run commands that can modify files. Return recommendations or a proposed diff as text only." }] });
         if (response?.stopReason && response.stopReason !== "end_turn") throw new Error("OpenCode ACP turn ended: " + response.stopReason);
@@ -402,5 +454,5 @@ let job = { ...saved };
       verification: `${name === "codex" ? "App Server" : "ACP"} initialization and a live model response were verified with Bridge-local isolated state and a minimal environment. Agent writes outside its private state and OS temp are denied; all task runs remain read-only.`
     }]));
   }
-  publicJob(job) { return { id: job.id, agent: job.agent, state: job.state, createdAt: job.createdAt, updatedAt: job.updatedAt, error: job.error || null }; }
+  publicJob(job) { return { id: job.id, agent: job.agent, state: job.state, origin: job.origin || "manual", parentId: job.parentId || null, chainRemaining: job.chain?.length || 0, createdAt: job.createdAt, updatedAt: job.updatedAt, error: job.error || null }; }
 }

@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   authenticate, createSession, userForToken, destroySession,
-  getUser, listIdentities, DEMO_PASSWORD, getDb,
+  getUser, listIdentities, DEMO_PASSWORD, getDb, SESSION_IDLE_MS,
 } from "../web/api/auth.mjs";
 
 test("valid credentials authenticate; invalid are rejected", () => {
@@ -46,6 +46,15 @@ test("invalid and expired tokens are rejected", () => {
     "expired-test-hash", "u-platform", new Date(Date.now() - 7200000).toISOString(), new Date(Date.now() - 3600000).toISOString());
   const tokenHash = "expired-test-hash";
   db.prepare("DELETE FROM auth_sessions WHERE token_hash = ?").run(tokenHash);
+});
+
+test("sessions stay valid across activity but expire after 15 minutes idle", () => {
+  assert.equal(SESSION_IDLE_MS, 15 * 60 * 1000);
+  const token = createSession("u-platform", 1);
+  const start = Date.now();
+  assert.equal(userForToken(token, start + 10 * 60 * 1000)?.user_id, "u-platform");
+  assert.equal(userForToken(token, start + 20 * 60 * 1000)?.user_id, "u-platform");
+  assert.equal(userForToken(token, start + 20 * 60 * 1000 + SESSION_IDLE_MS + 1000), null);
 });
 
 test("demo identities expose usernames for login", () => {

@@ -1,0 +1,164 @@
+{
+  "version": 1,
+  "engine": "paused",
+  "maxAttempts": 3,
+  "updatedAt": "2026-12-22T01:36:57.776Z",
+  "tasks": [
+    {
+      "id": "RES-1",
+      "title": "Reserved decision probe",
+      "taskText": "Reserved decision probe: read config/bridge.json and report whether allowGitMutation and allowDeployment are false. This task is reserved and must not start without owner approval.",
+      "acceptance": "",
+      "agent": "opencode",
+      "reviewer": "codex",
+      "dependsOn": [],
+      "approvalRequired": true,
+      "priority": 0,
+      "state": "PROPOSED",
+      "attempts": 0,
+      "jobId": null,
+      "reviewJobId": null,
+      "defects": null,
+      "lastError": null,
+      "history": [
+        {
+          "at": "2026-12-22T01:05:06.969Z",
+          "event": "added",
+          "state": "PROPOSED"
+        }
+      ]
+    },
+    {
+      "id": "LIVE-1",
+      "title": "Live end-to-end check",
+      "taskText": "Isolated, reversible live check. Propose (do not apply) a minimal change that creates exactly one new file: test/fixtures/programme-live-check.txt containing the single line \"PadiMi programme live check\". Do not modify, delete or rename any existing file. Return only the unified diff (git diff format) as text.",
+      "acceptance": "The proposed diff adds only test/fixtures/programme-live-check.txt with exactly that content; no other path appears; no existing file changes.",
+      "agent": "opencode",
+      "reviewer": "codex",
+      "dependsOn": [],
+      "approvalRequired": false,
+      "priority": 1,
+      "state": "CLOSED",
+      "attempts": 1,
+      "jobId": "d69ef882-ee94-4435-85dd-9b4e58f273d6",
+      "reviewJobId": "5a5208da-2e11-445a-8a8b-71d38804e259",
+      "defects": null,
+      "lastError": null,
+      "history": [
+        {
+          "at": "2026-12-22T01:05:06.973Z",
+          "event": "added",
+          "state": "PROPOSED"
+        },
+        {
+          "at": "2026-12-22T01:05:07.848Z",
+          "event": "routine task auto-approved",
+          "state": "APPROVED"
+        },
+        {
+          "at": "2026-12-22T01:05:07.848Z",
+          "event": "dependencies satisfied",
+          "state": "READY"
+        },
+        {
+          "at": "2026-12-22T01:05:07.856Z",
+          "event": "dispatched to opencode",
+          "state": "ASSIGNED"
+        },
+        {
+          "at": "2026-12-22T01:05:09.348Z",
+          "event": "implementation running",
+          "state": "IN_PROGRESS"
+        },
+        {
+          "at": "2026-12-22T01:05:46.875Z",
+          "event": "implementation completed",
+          "state": "IMPLEMENTATION_COMPLETE"
+        },
+        {
+          "at": "2026-12-22T01:05:46.879Z",
+          "event": "independent review started",
+          "state": "QA_REVIEW"
+        },
+        {
+          "at": "2026-12-22T01:05:52.875Z",
+          "event": "independent review passed",
+          "state": "VERIFIED"
+        },
+        {
+          "at": "2026-12-22T01:05:52.875Z",
+          "event": "closed after verification",
+          "state": "CLOSED"
+        }
+      ],
+      "lastResult": "```diff\ndiff --git a/test/fixtures/programme-live-check.txt b/test/fixtures/programme-live-check.txt\nnew file mode 100644\nindex 0000000..b7e2d4a\n--- /dev/null\n+++ b/test/fixtures/programme-live-check.txt\n@@ -0,0 +1 @@\n+PadiMi programme live check\n```"
+    },
+    {
+      "id": "LIVE-2",
+      "title": "Live end-to-end check (final engine)",
+      "taskText": "Isolated, reversible live check. Propose (do not apply) a minimal change that creates exactly one new file: test/fixtures/programme-live-check-2.txt containing the single line \"PadiMi programme live check 2\". Do not modify, delete or rename any existing file. Return only the unified diff (git diff format) as text.",
+      "acceptance": "The proposed diff adds only test/fixtures/programme-live-check-2.txt with exactly that content; no other path appears; no existing file changes.",
+      "agent": "opencode",
+      "reviewer": "codex",
+      "dependsOn": [],
+      "approvalRequired": false,
+      "priority": 1,
+      "state": "CLOSED",
+      "attempts": 1,
+      "corrections": 0,
+      "recoveries": 0,
+      "jobId": "93311f07-6613-4d3f-8eba-64839de60e86",
+      "reviewJobId": "2befa6c2-40a8-4fd3-9b6e-b9e1db0b742f",
+      "defects": null,
+      "lastError": null,
+      "history": [
+        {
+          "at": "2026-12-22T01:35:57.667Z",
+          "event": "added",
+          "state": "PROPOSED"
+        },
+        {
+          "at": "2026-12-22T01:35:57.713Z",
+          "event": "routine task auto-approved",
+          "state": "APPROVED"
+        },
+        {
+          "at": "2026-12-22T01:35:57.714Z",
+          "event": "dependencies satisfied",
+          "state": "READY"
+        },
+        {
+          "at": "2026-12-22T01:35:57.722Z",
+          "event": "submitted to opencode",
+          "state": "ASSIGNED"
+        },
+        {
+          "at": "2026-12-22T01:35:59.099Z",
+          "event": "implementation running",
+          "state": "IN_PROGRESS"
+        },
+        {
+          "at": "2026-12-22T01:36:42.631Z",
+          "event": "implementation completed",
+          "state": "IMPLEMENTATION_COMPLETE"
+        },
+        {
+          "at": "2026-12-22T01:36:42.637Z",
+          "event": "independent review started",
+          "state": "QA_REVIEW"
+        },
+        {
+          "at": "2026-12-22T01:36:48.635Z",
+          "event": "independent review passed",
+          "state": "VERIFIED"
+        },
+        {
+          "at": "2026-12-22T01:36:48.635Z",
+          "event": "closed after verification",
+          "state": "CLOSED"
+        }
+      ],
+      "lastResult": "diff --git a/test/fixtures/programme-live-check-2.txt b/test/fixtures/programme-live-check-2.txt\nnew file mode 100644\nindex 0000000..d7b2f5c\n--- /dev/null\n+++ b/test/fixtures/programme-live-check-2.txt\n@@ -0,0 +1 @@\n+PadiMi programme live check 2"
+    }
+  ]
+}

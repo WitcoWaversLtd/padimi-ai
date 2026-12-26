@@ -353,6 +353,16 @@ const server = http.createServer(async (req, res) => {
       operational: all(`SELECT * FROM operational_records${w.clause} ORDER BY created_at DESC`, w.params),
     });
 
+    if (p === "/api/geo/branches") {
+      const w = scopedWhere(scopeTenants);
+      return send(res, 200, all(`SELECT branch_id, branch_name, city, country, lat, lng, tenant_id FROM branches${w.clause} ORDER BY branch_name`, w.params));
+    }
+
+    if (p === "/api/geo/regions") {
+      const w = scopedWhere(scopeTenants);
+      return send(res, 200, all(`SELECT region_id, region_name, country, center_lat, center_lng, tenant_id FROM regions${w.clause} ORDER BY region_name`, w.params));
+    }
+
     if (p === "/api/schema") {
       const tables = db.pragma("table_list").map(t => t.name).filter(t => !t.startsWith("sqlite"));
       return send(res, 200, tables.map(t => ({ name: t, count: count(t), columns: db.pragma(`table_info(${t})`).map(c => c.name) })));

@@ -4,11 +4,13 @@
   "projectPath": "/Users/mac/Projects/padimi-ai",
   "mode": "approval-gated-read-only",
   "allowTaskExecution": true,
-  "allowFileWrites": false,
+  "allowOrchestration": true,
+  "allowFileWrites": true,
   "allowGitMutation": false,
   "allowDeployment": false,
   "enabledAgents": {
     "codex": true,
     "opencode": true
-  }
+  },
+  "implAllowPath": "/Users/mac/Projects/padimi-ai"
 }

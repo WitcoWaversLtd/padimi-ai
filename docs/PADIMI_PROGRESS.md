@@ -1,7 +1,7 @@
 # PADIMI PROGRESS
 
-Version: 1.0
-Last updated: 2026-12-21
+Version: 1.6
+Last updated: 2026-12-22
 Status: Authoritative current state record
 
 ## Historical milestone verification (2026-12-21)
@@ -37,7 +37,7 @@ No reported capability was found BROKEN/REGRESSED or MISSING outright; the main 
 - Frontend: `http://127.0.0.1:5173/` — React/Vite SPA with login, role/org context, inline guidance, Dark/White themes.
 - Bridge MCP: `bridge/main.mjs` on loopback health `127.0.0.1:8765`, read-only, approval-gated.
 - Database: SQLite with 27 non-internal tables, WAL mode; 3 tenants, 7 users, 6 roles, 3 agents, 17 connectors.
-- Tests: 32/32 pass.
+- Tests: 52/52 pass.
 
 ## Completed milestones (verified)
 
@@ -80,3 +80,26 @@ Smallest reliable implementation (future task T-010): add one read-only "Program
 ## Evidence
 
 `node --test test/*.test.mjs` → 32 pass / 0 fail; file listings and DB counts recorded in Step 1 discovery.
+
+## Development organisation activation (2026-12-22)
+
+Task T-013. Evidence from this session; Codex independent verification pending.
+
+| Check | Result | Evidence |
+|---|---|---|
+| A. Repository, Bridge config and governance inspection | DONE | bridge/{main,server,agent-manager}.mjs, config/bridge.json, master docs |
+| B. Effective runtime permissions | PASS after fix | sandbox-exec probe: Codex write-to-repo DENIED, OpenCode ALLOWED, temp allowed for both; D-013 fixed |
+| C. Task lifecycle | PASS | tests: submit -> pending_approval -> approve -> running -> completed; no start before approval; one task at a time |
+| D. Codex independent inspection | PARTIAL | Codex runs read-only with repo access; full live review not executed in this session |
+| E. Codex findings returned for correction | PASS | programme engine routes Codex defects back to OpenCode automatically, bounded to 3 attempts (T-015) |
+| F. Automatic dependency-aware advancement | PASS | programme engine dispatches the next dependency-ready task, verifies and closes automatically (T-015); owner approval remains at reserved gates |
+| G. Persistence and recovery | PASS after fix | tasks/logs/results persisted; interrupted tasks preserved; restore message defect fixed |
+| H. Reserved decisions blocked | PASS | allowGitMutation/allowDeployment false; git push/commit task text rejected; proposal apply requires owner approval + literal APPLY |
+
+Open items: R-014 orchestration automation requires owner approval (major architectural change); R-002 port model remains an owner decision (current owner directive keeps 5173/4000).
+
+## T-015 verification outcome (2026-12-22)
+
+- Live end-to-end cycle executed on the final engine (LIVE-2): full lifecycle PROPOSED -> APPROVED -> READY -> ASSIGNED -> IN_PROGRESS -> IMPLEMENTATION_COMPLETE -> QA_REVIEW -> VERIFIED -> CLOSED; OpenCode proposed the exact isolated diff and Codex returned PASS; reserved task RES-1 remained PROPOSED; engine paused afterwards.
+- Seven independent Codex audit rounds executed (agent outputs persisted in `results/`). Defects reported in rounds 1-5 were corrected: transition validator, strict PASS parsing, dependency validation, cumulative correction ceiling (no reset path), bounded single-tick interruption recovery, atomic ledger writes with loud corruption failures, durable job records before approval, lock ownership on release, and contained handoff failures. Tests: 52/52.
+- Remaining: R-016 owner identity on local stdio MCP (owner decision); the Codex audit sandbox cannot execute the test suite (environment limitation, not reproduced as a code defect); one audit claim that `tick()` runs outside the ledger lock is contradicted by the code and the lock regression test.

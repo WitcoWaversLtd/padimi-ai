@@ -7,14 +7,20 @@
     "start": "node bridge/main.mjs",
     "test": "node --test test/*.test.mjs",
     "api": "node web/api/server.mjs",
-    "web": "vite --config web/vite.config.js",
-    "dev:web": "node web/api/server.mjs & vite --config web/vite.config.js"
+    "workspace": "node node_modules/vite/bin/vite.js --config apps/business-workspace/vite.config.js",
+    "admin": "node node_modules/vite/bin/vite.js --config apps/admin-centre/vite.config.js",
+    "web": "node node_modules/vite/bin/vite.js --config apps/business-workspace/vite.config.js",
+    "dev": "node web/api/server.mjs & node node_modules/vite/bin/vite.js --config apps/business-workspace/vite.config.js & node node_modules/vite/bin/vite.js --config apps/admin-centre/vite.config.js",
+    "dev:web": "node web/api/server.mjs & node node_modules/vite/bin/vite.js --config apps/business-workspace/vite.config.js & node node_modules/vite/bin/vite.js --config apps/admin-centre/vite.config.js"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "1.32.3",
+    "@react-three/drei": "^9.122.0",
+    "@react-three/fiber": "^8.18.0",
     "better-sqlite3": "^13.2.0",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
+    "three": "^0.160.0",
     "zod": "4.6.7"
   },
   "devDependencies": {

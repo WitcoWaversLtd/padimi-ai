@@ -6,7 +6,7 @@ import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
-import { AgentManager, JsonlPeer, createReadOnlyProfile, deniedAgentRequest, redact, sanitizeDiagnostic } from "../bridge/agent-manager.mjs";
+import { AgentManager, JsonlPeer, agentLaunch, agentWritePath, createReadOnlyProfile, deniedAgentRequest, redact, sanitizeDiagnostic } from "../bridge/agent-manager.mjs";
 import { createMcpServer } from "../bridge/main.mjs";
 import { createHealthServer } from "../bridge/server.mjs";
 
@@ -57,7 +57,8 @@ test("stdio entrypoint completes MCP initialize and tools/list", async () => {
     assert.equal(init.result.serverInfo.name, "padi-mi-local-bridge");
     child.stdin.write(`${JSON.stringify({ jsonrpc: "2.0", method: "notifications/initialized" })}\n`);
     const tools = await request(2, "tools/list", {});
-    assert.equal(tools.result.tools.length, 9);
+    assert.equal(tools.result.tools.length, 15);
+    assert.ok(tools.result.tools.some((tool) => tool.name === "programme_status"));
     const status = await request(3, "tools/call", { name: "agent_status", arguments: {} });
     const statusText = status.result.content[0].text;
     assert.match(statusText, /"taskExecutionEnabled": true/);
@@ -211,4 +212,84 @@ test("interrupted tasks are not resumed after bridge restart", async () => {
   await afterRestart.restore();
   assert.equal(afterRestart.status(task.id).state, "interrupted");
   assert.match(afterRestart.status(task.id).error, /resubmit/);
+});
+
+test("Codex gets no OS-level write path while OpenCode keeps the implementation path", async () => {
+  assert.equal(agentWritePath("codex", "/Users/mac/Projects/padimi-ai"), null);
+  assert.equal(agentWritePath("opencode", "/Users/mac/Projects/padimi-ai"), "/Users/mac/Projects/padimi-ai");
+  scratch = await mkdtemp(resolve(root, ".test-"));
+  const target = resolve(scratch, "target");
+  await mkdir(target);
+  for (const [agent, expected] of [["codex", false], ["opencode", true]]) {
+    const probe = resolve(target, `${agent}.txt`);
+    const { profilePath } = await createReadOnlyProfile(scratch, agent, agentWritePath(agent, target));
+    const child = spawn("/usr/bin/sandbox-exec", ["-f", profilePath, "/usr/bin/touch", probe], { stdio: "ignore" });
+    await new Promise((resolveCode) => child.once("close", resolveCode));
+    let created = true;
+    try { await access(probe); } catch { created = false; }
+    assert.equal(created, expected, `${agent} OS-level write access to implementation path`);
+  }
+});
+
+test("restore marks a running task interrupted with the running-state message", async () => {
+  scratch = await mkdtemp(resolve(root, ".test-"));
+  const id = "11111111-2222-3333-4444-555555555555";
+  await mkdir(resolve(scratch, "tasks"), { recursive: true });
+  await writeFile(resolve(scratch, "tasks", `${id}.json`), JSON.stringify({ id, agent: "codex", state: "running", createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(), task: "Long running audit." }));
+  const manager = new AgentManager({ root: scratch, projectPath: "/Users/mac/Projects/padimi-ai", enabledAgents: { codex: true, opencode: false }, runner: async () => "unused" });
+  await manager.restore();
+  assert.equal(manager.status(id).state, "interrupted");
+  assert.match(manager.status(id).error, /while task was running/);
+});
+
+test("completed task chain hands off to the next agent automatically", async () => {
+  scratch = await mkdtemp(resolve(root, ".test-"));
+  const seen = [];
+  const manager = new AgentManager({ root: scratch, projectPath: "/Users/mac/Projects/padimi-ai", enabledAgents: { codex: true, opencode: true }, runner: async (job) => {
+    seen.push(job.agent);
+    return job.agent === "codex" ? "DEFECT: missing tenant check" : `correction for: ${job.task}`;
+  } });
+  const job = await manager.submit({ agent: "codex", task: "Audit tenancy.", chain: [{ agent: "opencode", task: "Correct these findings: {{result}}" }] });
+  await manager.approve(job.id);
+  let child;
+  for (let i = 0; i < 300 && !child; i++) {
+    await new Promise((r) => setTimeout(r, 10));
+    child = manager.list().find((j) => j.id !== job.id);
+  }
+  assert.ok(child, "chained child task was created");
+  assert.equal(child.origin, "chain");
+  assert.equal(child.parentId, job.id);
+  for (let i = 0; i < 300 && manager.status(child.id).state !== "completed"; i++) await new Promise((r) => setTimeout(r, 10));
+  assert.equal(manager.status(child.id).state, "completed");
+  assert.deepEqual(seen, ["codex", "opencode"]);
+  assert.match(manager.results(child.id).result, /missing tenant check/);
+});
+
+test("chain steps are validated like ordinary tasks", async () => {
+  scratch = await mkdtemp(resolve(root, ".test-"));
+  const manager = new AgentManager({ root: scratch, projectPath: "/Users/mac/Projects/padimi-ai", enabledAgents: { codex: true, opencode: true }, runner: async () => "unused" });
+  await assert.rejects(manager.submit({ agent: "codex", task: "Audit.", chain: [{ agent: "opencode", task: "git push this branch" }] }), /not available through this read-only bridge/);
+  await assert.rejects(manager.submit({ agent: "codex", task: "Audit.", chain: [{ agent: "opencode", task: "Use api_key=do-not-send" }] }), /appears to contain a credential/);
+  await assert.rejects(manager.submit({ agent: "codex", task: "Audit.", chain: Array.from({ length: 4 }, () => ({ agent: "opencode", task: "Read." })) }), /at most 3 steps/);
+});
+
+test("a bridge restart does not auto-resume a chain", async () => {
+  scratch = await mkdtemp(resolve(root, ".test-"));
+  const id = "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee";
+  await mkdir(resolve(scratch, "tasks"), { recursive: true });
+  await writeFile(resolve(scratch, "tasks", `${id}.json`), JSON.stringify({ id, agent: "codex", state: "completed", task: "Audit.", result: "DEFECT", chain: [{ agent: "opencode", task: "Correct: {{result}}" }], origin: "manual", createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() }));
+  const manager = new AgentManager({ root: scratch, projectPath: "/Users/mac/Projects/padimi-ai", enabledAgents: { codex: true, opencode: true }, runner: async () => "should not run" });
+  await manager.restore();
+  await new Promise((r) => setTimeout(r, 50));
+  assert.equal(manager.list().length, 1);
+  assert.equal(manager.status(id).state, "completed");
+});
+
+test("Codex launches with its native sandbox while OpenCode uses the bridge sandbox", () => {
+  const codex = agentLaunch("codex", "/tmp/x.sb", ["app-server"]);
+  assert.equal(codex.command, "/Users/mac/.codex/packages/standalone/current/codex");
+  assert.deepEqual(codex.args, ["app-server"]);
+  const opencode = agentLaunch("opencode", "/tmp/x.sb", ["acp"]);
+  assert.equal(opencode.command, "/usr/bin/sandbox-exec");
+  assert.deepEqual(opencode.args, ["-f", "/tmp/x.sb", "/Users/mac/.opencode/bin/opencode", "acp"]);
 });

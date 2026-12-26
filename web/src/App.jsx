@@ -1,23 +1,44 @@
 import React, { createContext, useContext, useEffect, useState } from "react";
 import PublicSite from "./PublicSite.jsx";
+import BusinessUniverse from "./BusinessUniverse.jsx";
 
 const SessionContext = createContext(null);
-const useSession = () => useContext(SessionContext);
+export const useSession = () => useContext(SessionContext);
+
+const ROUTE_PATHS = {
+  landing: "/",
+  adminLanding: "/admin",
+  workspace: "/workspace",
+  assistant: "/assistant",
+  admin: "/admin",
+};
+
+function useRoute() {
+  const { pathname } = window.location;
+  const setPathname = (path) => {
+    if (pathname !== path) window.history.pushState({}, "", path);
+  };
+  return { pathname, setPathname };
+}
 
 const WORKSPACE_AREAS = [
   { id: "overview", label: "Overview", icon: "▦" },
-  { id: "sales", label: "Sales & Customers", icon: "◆" },
+  { id: "universe", label: "My Business Universe", icon: "🌐" },
+  { id: "explore", label: "Global Explore", icon: "🔍" },
+  { id: "entity", label: "Entity Model", icon: "🧬" },
+  { id: "relations", label: "Relationship Graph", icon: "🕸" },
+  { id: "sales", label: "Sales and CRM", icon: "◆" },
   { id: "products", label: "Products & Services", icon: "▣" },
-  { id: "finance", label: "Finance & Accounting", icon: "◈" },
-  { id: "employees", label: "Employees & HR", icon: "♙" },
-  { id: "inventory", label: "Inventory & Operations", icon: "▤" },
-  { id: "marketing", label: "Marketing & Growth", icon: "↗" },
-  { id: "projects", label: "Projects & Tasks", icon: "✓" },
-  { id: "documents", label: "Documents & Knowledge", icon: "▧" },
-  { id: "reports", label: "Reports & Analytics", icon: "▤" },
-  { id: "ai-employees", label: "AI Employees", icon: "◇" },
+  { id: "finance", label: "Finance", icon: "◈" },
+  { id: "employees", label: "People and HR", icon: "♙" },
+  { id: "inventory", label: "Operations", icon: "▤" },
+  { id: "marketing", label: "Universal GTM", icon: "↗" },
+  { id: "projects", label: "Projects", icon: "✓" },
+  { id: "documents", label: "Documents and Knowledge", icon: "▧" },
+  { id: "reports", label: "Reports and Analytics", icon: "▤" },
+  { id: "ai-employees", label: "AI Workforce", icon: "◇" },
   { id: "bi", label: "Business Intelligence", icon: "◐" },
-  { id: "integrations", label: "Integrations", icon: "⇄" },
+  { id: "integrations", label: "Communications", icon: "⇄" },
   { id: "settings", label: "Business Settings", icon: "⚙" },
 ];
 
@@ -29,8 +50,9 @@ const ADMIN_NAV = [
   { id: "admin-logs", label: "Admin Operations", icon: "☷" },
 ];
 
-function useApi(path, deps = []) {
-  const s = useSession();
+function useApi(path, deps = [], explicitSession = null) {
+  const contextSession = useSession();
+  const s = contextSession || explicitSession;
   const [data, setData] = useState(null);
   const [error, setError] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -58,11 +80,11 @@ function apiFetch(path, method, body) {
     .then((r) => r.json().then((b) => ({ ok: r.ok, body: b })));
 }
 
-function Brand({ small }) {
+function Brand({ small, variant = "business" }) {
   return (
     <div className={small ? "brand small" : "brand"}>
       <div className="brand-mark"><span className="brand-glyph">⍴</span></div>
-      <div><div className="brand-name">PadiMi</div><div className="brand-sub">Business Operating System</div></div>
+      <div><div className="brand-name">PadiMi</div><div className="brand-sub">{variant === "admin" ? "Platform Governance Console" : "Business Operating System"}</div></div>
     </div>
   );
 }
@@ -80,8 +102,25 @@ function Card({ title, value, sub }) {
   return (
     <div className="card">
       <div className="card-label">{title}</div>
-      <div className="card-value">{value ?? "—"}</div>
+      <div className="card-value">{value ?? "n/a"}</div>
       {sub && <div className="card-sub">{sub}</div>}
+    </div>
+  );
+}
+
+function OperationalKPIs({ kpis }) {
+  return (
+    <div className="operational-kpi-strip">
+      {kpis.map((k) => (
+        <div key={k.id} className="operational-kpi" onClick={() => window.open(k.link || "#", "_blank")}>
+          <span className="operational-kpi-icon">{k.icon}</span>
+          <div>
+            <div className="operational-kpi-label">{k.label}</div>
+            <div className="operational-kpi-value">{k.value}</div>
+            <div className="operational-kpi-sub">{k.sub || ""}</div>
+          </div>
+        </div>
+      ))}
     </div>
   );
 }
@@ -103,7 +142,7 @@ function Table({ columns, rows, empty }) {
         <tbody>
           {rows.map((r, i) => (
             <tr key={r.id || r.tenant_id || r.employee_id || r.connector_id || r.agent_id || r.record_id || r.config_id || i}>
-              {columns.map((c) => <td key={c.key}>{c.render ? c.render(r) : (c.tone ? <span className={tone(r[c.key])}>{String(r[c.key] ?? "—")}</span> : (r[c.key] ?? "—"))}</td>)}
+              {columns.map((c) => <td key={c.key}>{c.render ? c.render(r) : (c.tone ? <span className={tone(r[c.key])}>{String(r[c.key] ?? "n/a")}</span> : (r[c.key] ?? "n/a"))}</td>)}
             </tr>
           ))}
         </tbody>
@@ -120,12 +159,80 @@ function Notice({ label, text, danger }) {
   );
 }
 
-function AuthScreen({ mode, onMode, onAuth, onBack }) {
+function AdminLanding({ onEnter }) {
+  return (
+    <div className="admin-landing">
+      <header className="admin-landing-nav">
+        <Brand small variant="admin" />
+        <span className="admin-landing-tag">RESTRICTED PLATFORM ACCESS</span>
+        <button className="admin-landing-enter" onClick={onEnter}>Enter Admin Centre →</button>
+      </header>
+      <main className="admin-landing-main">
+        <div className="admin-landing-intro">
+          <div className="admin-landing-index">PLATFORM CONSOLE / 01</div>
+          <h1>Govern the PadiMi ecosystem.</h1>
+          <p>A separate control surface for authorised platform administrators. Business operations stay inside tenant workspaces; platform authority stays here.</p>
+          <div className="admin-landing-actions">
+            <button className="admin-landing-primary" onClick={onEnter}>Administrator access →</button>
+            <span className="admin-landing-note">Server enforced · Audited sessions</span>
+          </div>
+        </div>
+
+        <div className="admin-bento">
+          <article className="admin-bento-hero">
+            <div className="admin-bento-top"><span className="mono">01 / REGISTRY</span><span className="mono">SCOPE · GLOBAL</span></div>
+            <div className="admin-bento-hero-title">Global organisation registry</div>
+            <p>Every business registered on PadiMi, with tenant status and platform oversight in one authoritative view.</p>
+            <div className="admin-bento-ledger" aria-hidden="true">
+              <div><span>TENANT</span><span>STATUS</span><span>CONTROL</span></div>
+              <div><span>Organisations</span><span>Active / Suspended</span><span>Platform</span></div>
+              <div><span>Subscriptions</span><span>Plan &amp; seats</span><span>Platform</span></div>
+            </div>
+            <div className="admin-bento-foot"><span>CONTROL / SERVER ENFORCED</span><span>NO CROSS TENANT BYPASS</span></div>
+          </article>
+
+          <article className="admin-bento-panel">
+            <div className="admin-bento-top"><span className="mono">02 / IDENTITY</span></div>
+            <div className="admin-bento-num" aria-hidden="true">02</div>
+            <h2>Platform identity &amp; privileges</h2>
+            <p>Explicit administrator authority. Business administration never escalates into platform control.</p>
+            <div className="admin-bento-foot"><span>ROLE / PLATFORM_ADMIN</span></div>
+          </article>
+
+          <article className="admin-bento-panel">
+            <div className="admin-bento-top"><span className="mono">03 / ASSURANCE</span></div>
+            <div className="admin-bento-num" aria-hidden="true">03</div>
+            <h2>Security &amp; audit oversight</h2>
+            <p>A reviewable record of administrative operations, actor, scope and outcome across the ecosystem.</p>
+            <div className="admin-bento-foot"><span>LOG / APPEND ONLY</span></div>
+          </article>
+
+          <article className="admin-bento-panel admin-bento-wide">
+            <div className="admin-bento-top"><span className="mono">04 / OPERATIONS</span><span className="mono">SYSTEM RELIABILITY</span></div>
+            <h2>Shared infrastructure monitoring</h2>
+            <p>One shared API, one identity service, one database. Monitor platform health, commercial state and operational signals without duplicating business logic.</p>
+            <div className="admin-bento-foot"><span>API / :4000</span><span>BRIDGE / :8765</span><span>SHARED BACKEND</span></div>
+          </article>
+        </div>
+
+        <div className="admin-landing-status">
+          <span><i className="status-dot ok" />PLATFORM AUTHORISATION</span>
+          <span><i className="status-dot ok" />TENANT ISOLATION</span>
+          <span><i className="status-dot ok" />AUDITED ADMINISTRATION</span>
+        </div>
+      </main>
+      <footer className="admin-landing-foot">PADI MI ADMIN CENTRE · PLATFORM GOVERNANCE CONSOLE · SEPARATE FROM BUSINESS WORKSPACES</footer>
+    </div>
+  );
+}
+
+function AuthScreen({ mode, variant = "business", onMode, onAuth, onBack }) {
   const [username, setUsername] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const adminMode = variant === "admin";
   const submit = async (e) => {
     e.preventDefault(); setBusy(true); setError("");
     const path = mode === "register" ? "/api/auth/register" : "/api/auth/login";
@@ -139,12 +246,49 @@ function AuthScreen({ mode, onMode, onAuth, onBack }) {
     } catch { setError("Cannot reach the service."); }
     finally { setBusy(false); }
   };
+  if (adminMode) {
+    return (
+      <div className="login-page login-admin">
+        <div className="admin-login-rail">
+          <Brand small variant="admin" />
+          <div className="admin-login-rail-body">
+            <div className="eyebrow">ECOSYSTEM CONTROL // RESTRICTED ACCESS</div>
+            <h1>Govern the PadiMi platform.</h1>
+            <p>Global organisations, platform identity, subscriptions, security posture and audited administrative operations.</p>
+            <div className="admin-login-indicators">
+              <span><i className="status-dot ok" />PLATFORM AUTHORISATION</span>
+              <span><i className="status-dot ok" />SESSION AUDITING</span>
+              <span><i className="status-dot ok" />TENANT ISOLATION</span>
+            </div>
+          </div>
+          <div className="admin-login-rail-foot">PADI MI ADMIN CENTRE · PLATFORM ADMINISTRATORS ONLY</div>
+        </div>
+        <div className="admin-login-panel">
+          <div className="admin-login-panel-inner">
+            <div className="admin-login-mobile-brand"><Brand small variant="admin" /></div>
+            <div className="eyebrow">PLATFORM AUTHENTICATION</div>
+            <h2>Administrator access</h2>
+            <p className="section-help">Authorised platform administrators only. Business accounts cannot access this console. Every access and administrative action is recorded.</p>
+            <form onSubmit={submit}>
+              <label>Administrator username<input autoFocus value={username} onChange={(e) => setUsername(e.target.value)} /></label>
+              <label>Password<input type="password" value={password} onChange={(e) => setPassword(e.target.value)} /></label>
+              <button type="submit" disabled={busy}>{busy ? "Verifying access…" : "Enter Admin Centre"}</button>
+            </form>
+            {error && <div className="error-box">{error}</div>}
+            <div className="admin-login-notice">SERVER ENFORCED · NO BUSINESS PRIVILEGE ESCALATION</div>
+          </div>
+        </div>
+      </div>
+    );
+  }
   return (
-    <div className="login-page">
-      <div className="login-card">
-        <Brand small />
-        <h1>{mode === "register" ? "Create your account" : "Welcome back"}</h1>
-        <p className="section-help">{mode === "register" ? "Start with your name and email. You will set up your business next." : "Sign in to continue to your businesses."}</p>
+    <div className="login-page login-business">
+      <div className="login-card business-login-card">
+        <div className="business-login-brand"><Brand small /></div>
+        <div className="business-login-card-head">
+          <h1>{mode === "register" ? "Create your account" : "Welcome back"}</h1>
+          <p className="section-help">{mode === "register" ? "Start with your name and email. You will set up your business next." : "Sign in to open your business workspace."}</p>
+        </div>
         <div className="role-buttons">
           <button className={mode === "login" ? "active" : ""} onClick={() => { onMode("login"); setError(""); }}>Sign in</button>
           <button className={mode === "register" ? "active" : ""} onClick={() => { onMode("register"); setError(""); }}>Create account</button>
@@ -225,10 +369,32 @@ function Onboarding({ token, onDone }) {
   );
 }
 
+function BusinessCommandHome({ businesses, onOpen, onCreate, onAssistant, operationalKPIs }) {
+  return (
+    <div className="business-command-home">
+      <div className="business-hero">
+        <div>
+          <div className="eyebrow">BUSINESS COMMAND CENTRE</div>
+          <h2>Everything you need to run your business.</h2>
+          <p>Operate sales, finance, people, projects and AI assisted workflows inside your own isolated business space.</p>
+        </div>
+        <button className="business-hero-ai" onClick={onAssistant}>◇ Ask your AI business assistant</button>
+      </div>
+      <div className="business-kpi-strip">
+        <div className="business-kpi"><span>BUSINESSES</span><strong>{businesses?.length || 0}</strong><em>Active workspaces</em></div>
+        <div className="business-kpi"><span>SCOPE</span><strong>Tenant</strong><em>Isolated by backend</em></div>
+        <div className="business-kpi"><span>ASSISTANT</span><strong>Ready</strong><em>Business context</em></div>
+      </div>
+      {operationalKPIs && <OperationalKPIs kpis={operationalKPIs} />}
+      <MyBusinesses businesses={businesses} onOpen={onOpen} onCreate={onCreate} />
+    </div>
+  );
+}
+
 function MyBusinesses({ businesses, onOpen, onCreate }) {
   return (
     <>
-      <Notice label="Your businesses" text="Each business has its own data, people, settings and AI employees. Switching business changes only your context — never another business's data." />
+      <Notice label="Your businesses" text="Each business has its own data, people, settings and AI employees. Switching business changes only your context, never another business's data." />
       <Section title="My Businesses" help="Open a business to enter its workspace. Create another when you are ready; the same account can own or work in many businesses.">
         <div className="biz-grid">
           {(businesses || []).map((b) => (
@@ -246,7 +412,7 @@ function MyBusinesses({ businesses, onOpen, onCreate }) {
   );
 }
 
-function WorkspaceOverview({ summary }) {
+function WorkspaceOverview({ summary, onNavigate }) {
   const c = summary?.counts || {};
   return (
     <>
@@ -262,6 +428,25 @@ function WorkspaceOverview({ summary }) {
           <Card title="Financial records" value={c.financial} />
           <Card title="Operational records" value={c.operational} />
         </div>
+      </Section>
+      <Section title="Spatial Business Overview" help="The Business Universe: an interactive 3D globe of this business's locations. Enter the full spatial environment from the My Business Universe area.">
+        <BusinessUniverse token={summary?.token} tenantId={summary?.tenant?.tenant_id} />
+      </Section>
+      <Section title="AI recommendations for your products" help={summary?.profile?.recommendation || "Configure your business profile so the assistant can tailor product recommendations."}>
+        <div className="note">{summary?.profile?.industry ? `Configured for ${summary.profile.industry}. ` : ""}{summary?.profile?.description || "No product description recorded yet."} {summary?.profile?.objectives && <>Objectives: {summary.profile.objectives}</>}</div>
+        <button className="link-btn" onClick={() => onNavigate("products")}>Open Products &amp; Services →</button>
+      </Section>
+      <Section title="Team" help="Employees and roles belong to this business only.">
+        <div className="note">{c.employees || 0} team member(s) recorded in this business.</div>
+        <button className="link-btn" onClick={() => onNavigate("employees")}>Open Employees &amp; HR →</button>
+      </Section>
+      <Section title="AI insights" help="Insights come from this business's configuration, agents and audit trail.">
+        <div className="note">{c.agents || 0} AI employee(s), {c.workflows || 0} workflow execution(s) and {c.audit || 0} audit event(s) in this business.</div>
+        <button className="link-btn" onClick={() => onNavigate("bi")}>Open Business Intelligence →</button>
+      </Section>
+      <Section title="Reports" help="Reports read financial and operational records from this business only.">
+        <div className="note">{c.financial || 0} financial record(s) and {c.operational || 0} operational record(s) available.</div>
+        <button className="link-btn" onClick={() => onNavigate("reports")}>Open Reports &amp; Analytics →</button>
       </Section>
       <Section title="Your business profile" help={summary?.profile?.recommendation ? summary.profile.recommendation : "Add your objectives in Business Settings so the assistant can tailor its help."}>
         <div className="note">{summary?.profile?.description || "No description yet."} {summary?.profile?.objectives && <>Objectives: {summary.profile.objectives}</>}</div>
@@ -296,7 +481,96 @@ function SettingsView({ tenantId, profile }) {
   );
 }
 
-function AreaView({ area, summary }) {
+function GlobalExploreView() {
+  const tenants = useApi("/api/tenants", []);
+  const branches = useApi("/api/geo/branches", []);
+  const [q, setQ] = useState("");
+  const list = (tenants.data || []).filter((t) => {
+    if (!q.trim()) return true;
+    const s = q.trim().toLowerCase();
+    return (t.name || "").toLowerCase().includes(s) || (t.industry || "").toLowerCase().includes(s);
+  });
+  const rows = list.map((t) => ({
+    ...t,
+    country: ((branches.data || []).filter((b) => b.tenant_id === t.tenant_id && b.country)).map((b) => b.country).filter((c, i, a) => a.indexOf(c) === i).join(", ") || "—",
+    branches: (branches.data || []).filter((b) => b.tenant_id === t.tenant_id).length
+  }));
+  return (
+    <Section title="Global Explore" help="Discover accessible businesses and their geographic presence.">
+      <div className="form" style={{ marginBottom: 16 }}>
+        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search by name or industry" />
+      </div>
+      <Table columns={[{ key: "name", label: "Business" }, { key: "industry", label: "Industry" }, { key: "status", label: "Status", tone: true }, { key: "country", label: "Countries" }, { key: "branches", label: "Branches" }]} rows={rows} empty="No accessible businesses found." />
+    </Section>
+  );
+}
+
+function EntityModelView() {
+  const tenants = useApi("/api/tenants", []);
+  const branches = useApi("/api/geo/branches", []);
+  const regions = useApi("/api/geo/regions", []);
+  const counts = [
+    { id: "tenants", label: "Businesses", value: (tenants.data || []).length, source: "tenants table via /api/tenants" },
+    { id: "branches", label: "Branches", value: (branches.data || []).length, source: "branches table via /api/geo/branches" },
+    { id: "regions", label: "Regions", value: (regions.data || []).length, source: "regions table via /api/geo/regions" }
+  ];
+  return (
+    <Section title="Entity Model" help="The universal business entity model across accessible data.">
+      <div className="grid">
+        {counts.map((c) => (
+          <div key={c.id} className="card">
+            <div className="card-label">{c.label}</div>
+            <div className="card-value">{c.value}</div>
+            <div className="card-sub">{c.source}</div>
+          </div>
+        ))}
+      </div>
+      <div className="note">Access is enforced by the backend: only entities visible to the signed-in user are returned.</div>
+    </Section>
+  );
+}
+
+function RelationshipGraphView() {
+  const branches = useApi("/api/geo/branches", []);
+  const regions = useApi("/api/geo/regions", []);
+  const [sel, setSel] = useState(null);
+  const nodes = [
+    ...(regions.data || []).map((r) => ({ id: r.region_id, label: r.region_name, type: "region" })),
+    ...(branches.data || []).map((b) => ({ id: b.branch_id, label: b.branch_name, type: "branch" }))
+  ];
+  const edges = [];
+  (regions.data || []).forEach((r) => {
+    (branches.data || []).filter((b) => b.country === r.country).forEach((b) => {
+      edges.push({ from: r.region_id, to: b.branch_id, label: `${r.region_name} → ${b.branch_name}` });
+    });
+  });
+  return (
+    <Section title="Relationship Graph" help="Connections between regions and branches. Click a node for details.">
+      {(!nodes || nodes.length === 0) && <div className="empty">No geographic records yet.</div>}
+      {nodes.length > 0 && (
+        <div style={{ overflowX: "auto" }}>
+          <svg viewBox={`0 0 ${nodes.length * 160} 80`} style={{ width: "100%", minWidth: 320 }}>
+            {edges.map((e, i) => {
+              const fi = nodes.findIndex((n) => n.id === e.from);
+              const ti = nodes.findIndex((n) => n.id === e.to);
+              if (fi < 0 || ti < 0) return null;
+              return <line key={i} x1={fi * 160 + 10} y1={40} x2={ti * 160 + 10} y2={40} stroke="#39ff14" strokeOpacity={0.5} />;
+            })}
+            {nodes.map((n, i) => (
+              <g key={n.id} transform={`translate(${i * 160}, 40)`} onClick={() => setSel(n)} style={{ cursor: "pointer" }}>
+                <circle r={sel && sel.id === n.id ? 14 : 12} fill="#39ff14" opacity={0.8} />
+                <text y={26} textAnchor="middle" fill="#ffffff" fontSize="10">{n.label}</text>
+              </g>
+            ))}
+          </svg>
+        </div>
+      )}
+      {sel && <div className="note">Selected: {sel.label} ({sel.type})</div>}
+    </Section>
+  );
+}
+
+function AreaView({ area, summary, onNavigate }) {
   const s = useSession();
   const tenantId = s.tenantId;
   const resources = useApi("/api/records", [tenantId]);
@@ -305,8 +579,18 @@ function AreaView({ area, summary }) {
   const audit = useApi("/api/audit", [tenantId]);
   const detail = useApi(tenantId ? `/api/tenants/${tenantId}` : "/api/health", [tenantId]);
 
-  if (area === "overview") return <WorkspaceOverview summary={summary?.data} />;
-
+  if (area === "overview") return <WorkspaceOverview summary={summary?.data} onNavigate={onNavigate} />;
+  if (area === "universe") return (
+    <>
+      <Notice label={summary?.data?.tenant?.name || "Business"} text="The Business Universe is a 3D spatial environment of this business's locations." />
+      <Section title="My Business Universe" help="Interactive 3D globe of branches and regions for this business.">
+        <BusinessUniverse token={s.token} tenantId={s.tenantId} />
+      </Section>
+    </>
+  );
+  if (area === "explore") return <GlobalExploreView />;
+  if (area === "entity") return <EntityModelView />;
+  if (area === "relations") return <RelationshipGraphView />;
   if (area === "settings") return <SettingsView tenantId={tenantId} profile={summary?.data?.profile} />;
 
   const config = {
@@ -361,6 +645,43 @@ function Assistant({ tenantId, token, user }) {
   );
 }
 
+function AdminCommandOverview({ tenants, subs, users, logs, tenant, setTenant, act, msg }) {
+  const overview = useApi("/api/overview", []);
+  const health = useApi("/api/health", []);
+  const counts = overview.data?.counts || {};
+  return (
+    <div className="admin-command-overview">
+      <div className="admin-status-ribbon">
+        <div className="admin-status-item"><span>PLATFORM STATUS</span><strong className="tone-ok">{health.data?.status === "ok" ? "OPERATIONAL" : "CHECKING"}</strong></div>
+        <div className="admin-status-item"><span>ORGANISATIONS</span><strong>{tenants.data?.length ?? counts.tenants ?? "—"}</strong></div>
+        <div className="admin-status-item"><span>PLATFORM USERS</span><strong>{users.data?.length ?? "—"}</strong></div>
+        <div className="admin-status-item"><span>SUBSCRIPTIONS</span><strong>{subs.data?.length ?? "—"}</strong></div>
+        <div className="admin-status-item"><span>AUDIT RECORDS</span><strong>{logs.data?.length ?? "—"}</strong></div>
+      </div>
+      <div className="admin-control-grid">
+        <Notice label="Platform governance" text="Global ecosystem control. Platform privileges are explicit, server-enforced and audited; they do not grant silent access to tenant-scoped management." />
+        <div className="admin-posture">
+          <div className="eyebrow">SECURITY &amp; GOVERNANCE POSTURE</div>
+          <ul>
+            <li><span className="status-dot ok" />Tenant isolation enforced on shared API</li>
+            <li><span className="status-dot ok" />Platform-admin permissions server-side only</li>
+            <li><span className="status-dot ok" />Administrative operations logged</li>
+            <li><span className="status-dot bad" />Demo credentials: rotate before exposure (R-004)</li>
+          </ul>
+        </div>
+      </div>
+      <Section title="Global organisation registry" help="All businesses registered on PadiMi. Inspect or change tenant status; tenant-scoped management requires explicit membership.">
+        <Table columns={[{ key: "tenant_id", label: "ID" }, { key: "name", label: "Business" }, { key: "industry", label: "Industry" }, { key: "status", label: "Status", tone: true }, { key: "a", label: "Inspect", render: (r) => <button className="mini" onClick={() => setTenant(r.tenant_id)}>Open</button> }]} rows={tenants.data} />
+        {tenant && <div className="action-row"><span className="mono">{tenant}</span><button className="mini" onClick={() => act("/api/admin/organisations/status", { tenant_id: tenant, status: "suspended" })}>Suspend</button><button className="mini" onClick={() => act("/api/admin/organisations/status", { tenant_id: tenant, status: "active" })}>Activate</button></div>}
+        {msg && <div className="note">{msg}</div>}
+      </Section>
+      <Section title="Recent platform activity" help="Latest administrative operations across the PadiMi ecosystem.">
+        <Table columns={[{ key: "occurred_at", label: "When", render: (r) => (r.occurred_at || "").slice(0, 19) }, { key: "actor_name", label: "Actor" }, { key: "scope", label: "Scope" }, { key: "operation", label: "Operation" }, { key: "result", label: "Result", tone: true }]} rows={(logs.data || []).slice(0, 8)} />
+      </Section>
+    </div>
+  );
+}
+
 function AdminViews({ view }) {
   const s = useSession();
   const tenants = useApi("/api/tenants", []);
@@ -376,41 +697,40 @@ function AdminViews({ view }) {
   if (view === "admin-subscriptions") return <><Notice label="Platform administration" text="Commercial plans are managed here. No payments are connected." /><Section title="Subscriptions" help="Plans and seats per business."><Table columns={[{ key: "tenant_id", label: "Business" }, { key: "plan", label: "Plan" }, { key: "status", label: "Status", tone: true }, { key: "seats", label: "Seats" }]} rows={subs.data} /></Section></>;
   if (view === "admin-users") return <><Notice label="Platform administration" text="Platform privileges are explicit and never derived from business administration." /><Section title="Platform Users" help="Promote or Demote changes platform-wide access and is logged."><Table columns={[{ key: "user_id", label: "ID" }, { key: "display_name", label: "Name" }, { key: "email", label: "Email" }, { key: "is_platform_admin", label: "Platform Admin", render: (r) => <span className={r.is_platform_admin ? "tone-danger" : ""}>{r.is_platform_admin ? "YES" : "no"}</span> }, { key: "a", label: "Action", render: (r) => <button className="mini" onClick={() => act("/api/admin/platform-users/admin", { user_id: r.user_id, enabled: !r.is_platform_admin })}>{r.is_platform_admin ? "Demote" : "Promote"}</button> }]} rows={users.data} />{msg && <div className="note">{msg}</div>}</Section></>;
   if (view === "admin-logs") return <><Notice label="Platform administration" text="Administrative actions are recorded with actor, scope, business and result." /><Section title="Admin Operations" help="This audit trail is append-only from the interface."><Table columns={[{ key: "occurred_at", label: "When", render: (r) => (r.occurred_at || "").slice(0, 19) }, { key: "actor_name", label: "Actor" }, { key: "scope", label: "Scope" }, { key: "tenant_id", label: "Business" }, { key: "operation", label: "Operation" }, { key: "result", label: "Result", tone: true }]} rows={logs.data} /></Section></>;
-  return (
-    <>
-      <Notice label="Platform administration" text="This environment is separate from business workspaces. Platform administrators govern the whole system." />
-      <Section title="Platform Overview" help="All registered businesses on PadiMi. Open one to inspect it.">
-        <Table columns={[{ key: "tenant_id", label: "ID" }, { key: "name", label: "Business" }, { key: "industry", label: "Industry" }, { key: "status", label: "Status", tone: true }, { key: "a", label: "Inspect", render: (r) => <button className="mini" onClick={() => setTenant(r.tenant_id)}>Open</button> }]} rows={tenants.data} />
-        {tenant && <div className="action-row"><span className="mono">{tenant}</span><button className="mini" onClick={() => act("/api/admin/organisations/status", { tenant_id: tenant, status: "suspended" })}>Suspend</button><button className="mini" onClick={() => act("/api/admin/organisations/status", { tenant_id: tenant, status: "active" })}>Activate</button></div>}
-        {msg && <div className="note">{msg}</div>}
-      </Section>
-    </>
-  );
+  return <AdminCommandOverview tenants={tenants} subs={subs} users={users} logs={logs} tenant={tenant} setTenant={setTenant} act={act} msg={msg} />;
 }
 
-function Shell({ me, user, token, businesses, onLogout, onRefresh, initialTenant }) {
+function Shell({ mode = "business", me, user, token, businesses, onLogout, onRefresh, initialTenant }) {
+  const adminMode = mode === "admin";
   const [tenantId, setTenantId] = useState(initialTenant || "");
-  const [surface, setSurface] = useState(businesses.length ? "my-businesses" : "my-businesses");
+  const [surface, setSurface] = useState(adminMode ? "admin" : businesses.length ? "workspace" : "my-businesses");
   const [area, setArea] = useState("overview");
   const [view, setView] = useState("admin-dashboard");
   const [theme, setTheme] = useState(() => localStorage.getItem("padimi-theme") || "dark");
-  const summary = useApi(tenantId ? `/api/businesses/${tenantId}/summary` : "/api/health", [tenantId]);
+  const summary = useApi(!adminMode && tenantId ? `/api/businesses/${tenantId}/summary` : "/api/health", [tenantId, adminMode], { token, tenantId, user });
+  const operational = useApi("/api/overview", [], { token, tenantId, user });
   useEffect(() => { document.documentElement.dataset.theme = theme; localStorage.setItem("padimi-theme", theme); }, [theme]);
   const selected = businesses.find((b) => b.tenant_id === tenantId);
   const isPlatform = me.platform_admin;
+  const operationalKPIs = operational.data?.counts ? [
+    { id: "workflows", label: "Workflows", value: `${operational.data.counts.workflows || 0}`, sub: "Active executions", icon: "♲", link: "/reports" },
+    { id: "agents", label: "AI Employees", value: `${operational.data.counts.agents || 0}`, sub: "Tenant-scoped agents", icon: "◇", link: "/ai-employees" },
+    { id: "integrations", label: "Integrations", value: `${operational.data.counts.connectors || 0}`, sub: "Connected systems", icon: "⇄", link: "/integrations" },
+    { id: "audit", label: "Audit Events", value: `${operational.data.counts.audit || 0}`, sub: "Recorded events", icon: "☷", link: "/admin/logs" },
+  ] : [];
 
   return (
     <SessionContext.Provider value={{ token, tenantId, user }}>
-      <div className="app">
+      <div className={`app ${adminMode ? "admin-centre" : "business-workspace"}`}>
         <aside className="sidebar">
-          <Brand />
+          <Brand variant={adminMode ? "admin" : "business"} />
           <div className="identity-switch">
             <span className="role-label">SIGNED IN AS</span>
             <div className="identity-name">{user?.display_name}</div>
-            <div className="identity-role">{isPlatform ? "Platform Administrator" : businesses.map((b) => `${b.name}: ${b.role?.replace("_", " ")}`).join(" · ")}</div>
+            <div className="identity-role">{adminMode ? "Platform Administrator" : businesses.map((b) => `${b.name}: ${b.role?.replace("_", " ")}`).join(" · ")}</div>
             <button className="switch-btn" onClick={onLogout}>Switch account / Sign out</button>
           </div>
-          {businesses.length > 1 && (
+          {!adminMode && businesses.length > 1 && (
             <div className="identity-switch">
               <span className="role-label">BUSINESS</span>
               <select value={tenantId} onChange={(e) => { setTenantId(e.target.value); setSurface("workspace"); }}>
@@ -426,82 +746,178 @@ function Shell({ me, user, token, businesses, onLogout, onRefresh, initialTenant
             </div>
           </div>
           <nav>
-            <div className="nav-group">
-              <div className="nav-group-label">MY WORK</div>
-              <button className={`nav-item ${surface === "my-businesses" ? "active" : ""}`} onClick={() => setSurface("my-businesses")}><span className="nav-icon">▤</span>My Businesses</button>
-              <button className={`nav-item ${surface === "workspace" ? "active" : ""}`} onClick={() => setSurface("workspace")}><span className="nav-icon">▦</span>Business Workspace</button>
-              <button className={`nav-item ${surface === "assistant" ? "active" : ""}`} onClick={() => setSurface("assistant")}><span className="nav-icon">◇</span>AI Assistant</button>
-            </div>
-            {surface === "workspace" && <div className="nav-group">
-              <div className="nav-group-label">WORKSPACE</div>
-              {WORKSPACE_AREAS.map((a) => <button key={a.id} className={`nav-item ${area === a.id ? "active" : ""}`} onClick={() => setArea(a.id)}><span className="nav-icon">{a.icon}</span>{a.label}</button>)}
-            </div>}
-            {isPlatform && <div className="nav-group">
-              <div className="nav-group-label">PADI MI ADMIN</div>
-              {ADMIN_NAV.map((n) => <button key={n.id} className={`nav-item ${surface === "admin" && view === n.id ? "active" : ""}`} onClick={() => { setSurface("admin"); setView(n.id); }}><span className="nav-icon">{n.icon}</span>{n.label}</button>)}
-            </div>}
+            {adminMode ? (
+              <div className="nav-group">
+                <div className="nav-group-label">PLATFORM ADMINISTRATION</div>
+                {ADMIN_NAV.map((n) => <button key={n.id} className={`nav-item ${view === n.id ? "active" : ""}`} onClick={() => setView(n.id)}><span className="nav-icon">{n.icon}</span>{n.label}</button>)}
+              </div>
+            ) : (
+              <>
+                <div className="nav-group">
+                  <div className="nav-group-label">MY WORK</div>
+                  <button className={`nav-item ${surface === "my-businesses" ? "active" : ""}`} onClick={() => setSurface("my-businesses")}><span className="nav-icon">▤</span>My Businesses</button>
+                  <button className={`nav-item ${surface === "workspace" ? "active" : ""}`} onClick={() => setSurface("workspace")}><span className="nav-icon">▦</span>Business Workspace</button>
+                  <button className={`nav-item ${surface === "assistant" ? "active" : ""}`} onClick={() => setSurface("assistant")}><span className="nav-icon">◇</span>AI Assistant</button>
+                </div>
+                {surface === "workspace" && <div className="nav-group">
+                  <div className="nav-group-label">WORKSPACE</div>
+                  {WORKSPACE_AREAS.map((a) => <button key={a.id} className={`nav-item ${area === a.id ? "active" : ""}`} onClick={() => setArea(a.id)}><span className="nav-icon">{a.icon}</span>{a.label}</button>)}
+                </div>}
+              </>
+            )}
           </nav>
-          <div className="sidebar-foot"><span className={`status-dot ${me ? "ok" : "bad"}`} />{isPlatform ? "Platform scope" : `${businesses.length} business(es)`}<div className="sidebar-sub">Permissions enforced on backend</div></div>
+          <div className="sidebar-foot"><span className={`status-dot ${me ? "ok" : "bad"}`} />{adminMode ? "Platform scope" : `${businesses.length} business(es)`}<div className="sidebar-sub">Permissions enforced on backend</div></div>
         </aside>
         <main className="main">
+          {adminMode && (
+            <div className="admin-phone-header">
+              <Brand small variant="admin" />
+              <button className="admin-phone-logout" onClick={onLogout}>Sign out</button>
+            </div>
+          )}
+          {adminMode ? (
+            <div className="admin-control-strip">
+              <span>◈ PADI MI ECOSYSTEM CONTROL</span>
+              <span>SCOPE: PLATFORM-WIDE</span>
+              <span className="status-dot ok" />AUTHORISED SESSION
+              <span className="admin-op-metrics">
+                {operational.data?.counts && [
+                  { key: "tenants", label: "Tenants", value: `${operational.data.counts.tenants || 0}` },
+                  { key: "users", label: "Users", value: `${operational.data.counts.users || 0}` },
+                  { key: "subs", label: "Subs", value: `${operational.data.counts.subs || 0}` },
+                  { key: "logs", label: "Logs", value: `${operational.data.counts.audit || 0}` },
+                ].map((m) => <span key={m.key} className="admin-op-metric">{m.label}: {m.value}</span>)}
+              </span>
+            </div>
+          ) : (
+            <div className="business-context-strip"><span>{selected?.name || "Your businesses"}</span><button className="mini" onClick={() => setSurface("assistant")}>◇ AI Assistant</button></div>
+          )}
           <header className="topbar">
             <div>
-              <div className="crumb">PadiMi / {surface === "admin" ? "Platform Admin" : (selected?.name || "My Businesses")} / {surface === "workspace" ? (WORKSPACE_AREAS.find((a) => a.id === area)?.label || "Overview") : surface}</div>
-              <h1>{surface === "admin" ? (ADMIN_NAV.find((n) => n.id === view)?.label || "Platform Overview") : surface === "workspace" ? (WORKSPACE_AREAS.find((a) => a.id === area)?.label || "Overview") : surface === "assistant" ? "AI Assistant" : "My Businesses"}</h1>
+              <div className="crumb">{adminMode ? `PadiMi / Admin Centre / ${ADMIN_NAV.find((n) => n.id === view)?.label || "Platform Overview"}` : `PadiMi / ${selected?.name || "My Businesses"} / ${surface === "workspace" ? (WORKSPACE_AREAS.find((a) => a.id === area)?.label || "Overview") : surface}`}</div>
+              <h1>{adminMode ? (ADMIN_NAV.find((n) => n.id === view)?.label || "Platform Overview") : surface === "workspace" ? (WORKSPACE_AREAS.find((a) => a.id === area)?.label || "Overview") : surface === "assistant" ? "AI Assistant" : "My Businesses"}</h1>
             </div>
-            <div className={`topbadge ${isPlatform && surface === "admin" ? "" : "danger"}`}>{surface === "admin" ? "PLATFORM ADMIN" : isPlatform ? "PLATFORM MEMBER" : "BUSINESS USER"}</div>
+            <div className="topbadge">{adminMode ? "PLATFORM ADMIN" : isPlatform ? "PLATFORM MEMBER" : "BUSINESS USER"}</div>
           </header>
           <div className="content">
-            {surface === "my-businesses" && <MyBusinesses businesses={businesses} onOpen={(id) => { setTenantId(id); setSurface("workspace"); setArea("overview"); }} onCreate={async () => { const r = await apiFetch("/api/businesses", "POST", { name: "New Business", industry: "" }); if (r.ok) { onRefresh(); setTenantId(r.body.tenant_id); setSurface("workspace"); } }} />}
-            {surface === "workspace" && (!tenantId ? <div className="empty">Open a business from My Businesses first.</div> : <AreaView area={area} summary={summary} />)}
-            {surface === "assistant" && (!tenantId ? <div className="empty">Open a business first so the assistant knows your context.</div> : <Assistant tenantId={tenantId} token={token} user={user} />)}
-            {surface === "admin" && (isPlatform ? <AdminViews view={view} /> : <div className="error-box">Platform administration requires platform privileges.</div>)}
+            {adminMode && <AdminViews view={view} />}
+            {!adminMode && surface === "my-businesses" && <BusinessCommandHome businesses={businesses} operationalKPIs={operationalKPIs} onOpen={(id) => { setTenantId(id); setSurface("workspace"); setArea("overview"); }} onCreate={async () => { const r = await apiFetch("/api/businesses", "POST", { name: "New Business", industry: "" }); if (r.ok) { onRefresh(); setTenantId(r.body.tenant_id); setSurface("workspace"); } }} onAssistant={() => setSurface("assistant")} />}
+            {!adminMode && surface === "workspace" && (!tenantId ? <div className="empty">Open a business from My Businesses first.</div> : <AreaView area={area} summary={summary} onNavigate={setArea} />)}
+            {!adminMode && surface === "assistant" && (!tenantId ? <div className="empty">Open a business first so the assistant knows your context.</div> : <Assistant tenantId={tenantId} token={token} user={user} />)}
           </div>
+          {adminMode && (
+            <nav className="admin-phone-tabs">
+              {ADMIN_NAV.map((n) => (
+                <button key={n.id} className={`admin-phone-tab ${view === n.id ? "active" : ""}`} onClick={() => setView(n.id)}>
+                  <span className="nav-icon">{n.icon}</span>
+                  <span>{n.label.split(" ")[0]}</span>
+                </button>
+              ))}
+            </nav>
+          )}
         </main>
       </div>
     </SessionContext.Provider>
   );
 }
 
-export default function App() {
+export default function App({ mode = "business" }) {
+  const adminMode = mode === "admin";
   const [theme, setTheme] = useState(() => localStorage.getItem("padimi-theme") || "dark");
   const [token, setToken] = useState(() => localStorage.getItem("padimi-token") || "");
   const [user, setUser] = useState(null);
   const [me, setMe] = useState(null);
   const [businesses, setBusinesses] = useState([]);
   const [authMode, setAuthMode] = useState("login");
+  const [adminLanding, setAdminLanding] = useState(true);
+  const { pathname, setPathname } = useRoute();
+  useEffect(() => {
+    setPathname(ROUTE_PATHS.adminLanding[adminLanding ? "admin" : "landing"]);
+  }, [adminLanding, pathname]);
+  useEffect(() => {
+    const handlePop = () => {
+      setAdminLanding(pathname === ROUTE_PATHS.admin);
+    };
+    window.addEventListener("popstate", handlePop);
+    return () => window.removeEventListener("popstate", handlePop);
+  }, [pathname]);
+  const [phoneViewport, setPhoneViewport] = useState(() => typeof window !== "undefined" && Boolean(window.matchMedia?.("(max-width: 760px)").matches));
   const [showLogin, setShowLogin] = useState(false);
   const [onboard, setOnboard] = useState(false);
   const [error, setError] = useState(null);
 
   useEffect(() => { document.documentElement.dataset.theme = theme; localStorage.setItem("padimi-theme", theme); }, [theme]);
+  useEffect(() => {
+    if (typeof window === "undefined" || !window.matchMedia) return;
+    const query = window.matchMedia("(max-width: 760px)");
+    const update = () => setPhoneViewport(query.matches);
+    query.addEventListener("change", update);
+    return () => query.removeEventListener("change", update);
+  }, []);
 
   const load = () => {
     if (!token) return;
     fetch("/api/auth/me", { headers: { Authorization: `Bearer ${token}` } })
       .then((r) => r.json().then((b) => (r.ok ? b : Promise.reject(new Error(b.error)))))
-      .then((d) => { setMe(d); setError(null); return fetch("/api/businesses", { headers: { Authorization: `Bearer ${token}` } }).then((r) => r.json()); })
+      .then((d) => { setMe(d); if (d.user) setUser(d.user); setError(null); return fetch("/api/businesses", { headers: { Authorization: `Bearer ${token}` } }).then((r) => r.json()); })
       .then((b) => { if (Array.isArray(b)) setBusinesses(b); })
-      .catch((e) => setError(e.message));
+      .catch((e) => {
+        if (e.message === "authentication_required") {
+          localStorage.removeItem("padimi-token");
+          localStorage.removeItem("padimi-last-activity");
+          setToken("");
+          setUser(null);
+          setMe(null);
+          setBusinesses([]);
+          return;
+        }
+        setError(e.message);
+      });
   };
   useEffect(load, [token]);
 
   const onAuth = (newToken, newUser) => {
     localStorage.setItem("padimi-token", newToken);
-      setToken(newToken); setUser(newUser); setShowLogin(false);
+    localStorage.setItem("padimi-last-activity", String(Date.now()));
+    setToken(newToken); setUser(newUser); setShowLogin(false);
   };
   const onLogout = async () => {
     try { await fetch("/api/auth/logout", { method: "POST", headers: { Authorization: `Bearer ${token}` } }); } catch {}
     localStorage.removeItem("padimi-token");
+    localStorage.removeItem("padimi-last-activity");
     setToken(""); setUser(null); setMe(null); setBusinesses([]);
+    if (adminMode) setAdminLanding(true);
   };
 
-  if (!token || !user) {
-    if (showLogin || authMode === "register") return <AuthScreen mode={authMode} onMode={setAuthMode} onAuth={onAuth} onBack={() => { setShowLogin(false); setAuthMode("login"); }} />;
-    return <PublicSite onStart={(mode) => { setAuthMode(mode); setShowLogin(true); }} />;
+  useEffect(() => {
+    if (!token) return;
+    const ACTIVITY_KEY = "padimi-last-activity";
+    const IDLE_MS = 15 * 60 * 1000;
+    const touch = () => localStorage.setItem(ACTIVITY_KEY, String(Date.now()));
+    if (!localStorage.getItem(ACTIVITY_KEY)) touch();
+    const events = ["pointerdown", "keydown", "touchstart", "scroll"];
+    events.forEach((e) => window.addEventListener(e, touch, { passive: true }));
+    const timer = window.setInterval(() => {
+      const last = Number(localStorage.getItem(ACTIVITY_KEY) || Date.now());
+      if (Date.now() - last >= IDLE_MS) onLogout();
+    }, 15 * 1000);
+    return () => {
+      events.forEach((e) => window.removeEventListener(e, touch));
+      window.clearInterval(timer);
+    };
+  }, [token, adminMode]);
+
+  if (!token) {
+    if (adminMode && adminLanding && !phoneViewport) return <AdminLanding onEnter={() => setAdminLanding(false)} />;
+    if (adminMode || showLogin || authMode === "register") return <AuthScreen mode={adminMode ? "login" : authMode} variant={adminMode ? "admin" : "business"} onMode={setAuthMode} onAuth={onAuth} onBack={() => { adminMode ? setAdminLanding(true) : (setShowLogin(false), setAuthMode("login")); }} />;
+    return <PublicSite onStart={(nextMode) => { setAuthMode(nextMode); setShowLogin(true); }} />;
   }
-  if (error) return <div className="error-box" style={{ margin: 40 }}>Session error: {error}</div>;
-  if (!me) return <div className="loading" style={{ margin: 40 }}>Loading PadiMi…</div>;
+  if (error) return <div className={`${adminMode ? "admin" : "business"}-session-error error-box`} style={{ margin: 40 }}>Session error: {error}</div>;
+  if (!me) return <div className={`${adminMode ? "admin" : "business"}-session-loading loading`} style={{ margin: 40 }}>Loading PadiMi…</div>;
+  if (adminMode) {
+    if (!me.platform_admin) return <div className="error-box" style={{ margin: 40 }}>PadiMi Admin Centre requires explicit platform-administrator authorisation. Business administrators cannot access this application.</div>;
+    return <Shell mode="admin" me={me} user={user} token={token} businesses={businesses} onLogout={onLogout} onRefresh={load} initialTenant="" />;
+  }
   if (onboard || businesses.length === 0) return <Onboarding token={token} onDone={() => { setOnboard(false); load(); }} />;
-  return <Shell me={me} user={user} token={token} businesses={businesses} onLogout={onLogout} onRefresh={load} initialTenant={businesses[0].tenant_id} />;
+  return <Shell mode="business" me={me} user={user} token={token} businesses={businesses} onLogout={onLogout} onRefresh={load} initialTenant={businesses[0].tenant_id} />;
 }

@@ -32,7 +32,7 @@ export function createHealthServer(config) {
       res.writeHead(200);
       return res.end(JSON.stringify({ status: "ok", mode: config.mode, taskExecution: Boolean(config.allowTaskExecution),
         agentExecution: config.enabledAgents || { codex: false, opencode: false },
-        fileWrites: false, gitMutation: false, deployment: false }, null, 2));
+        fileWrites: config.allowFileWrites !== undefined ? config.allowFileWrites : false, gitMutation: config.allowGitMutation !== undefined ? config.allowGitMutation : false, deployment: config.allowDeployment !== undefined ? config.allowDeployment : false }, null, 2));
     }
     if (req.url === "/agents") {
       res.writeHead(200);

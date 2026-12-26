@@ -1,0 +1,95 @@
+/* Business Workspace specific additions (base layout comes from web/src/styles.css) */
+.business-context-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 32px;
+  background: var(--neon-soft);
+  border-bottom: 1px solid var(--line);
+  font-size: 12px;
+  color: var(--neon);
+  letter-spacing: 0.4px;
+}
+.business-context-strip .mini { background: var(--neon); color: #051006; padding: 5px 12px; }
+
+.business-hero {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 24px;
+  background: linear-gradient(135deg, #0a120a 0%, #080808 100%);
+  border: 1px solid #141a14;
+  border-radius: 16px;
+  padding: 28px 30px;
+  margin-bottom: 24px;
+}
+.business-hero h2 { font-size: 28px; margin: 8px 0 10px; letter-spacing: -0.4px; }
+.business-hero p { margin: 0; color: var(--muted); max-width: 720px; line-height: 1.6; font-size: 14px; }
+.business-hero-ai {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 12px 14px;
+  min-height: 56px;
+}
+
+.business-kpi-strip { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-bottom: 28px; }
+.business-kpi { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 20px; }
+.business-kpi span { display: block; font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 1.3px; margin-bottom: 10px; }
+.business-kpi strong { display: block; font-family: "Share Tech Mono", monospace; font-size: 34px; color: var(--neon); line-height: 1; margin-bottom: 8px; }
+.business-kpi em { font-style: normal; font-size: 12px; color: var(--muted); }
+
+.workspace-help { font-size: 13px; color: var(--muted); line-height: 1.6; margin: 0 0 16px; max-width: 900px; }
+
+/* Spatial Business Universe */
+.business-universe { background: #000; border: 1px solid #0f1a0f; border-radius: 16px; padding: 16px; }
+.universe-legend { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; font-size: 12px; color: #b7c3b7; margin-bottom: 12px; }
+.universe-legend span { display: inline-flex; align-items: center; gap: 8px; }
+.legend-dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+.legend-dot.neon { background: #39ff14; box-shadow: 0 0 10px rgba(57,255,20,.5); }
+.legend-dot.region { background: #7aff9a; opacity: .8; }
+.legend-dot.dim { background: #333; border: 1px solid #555; }
+.legend-hint { margin-left: auto; color: #7f8a7f; }
+.universe-canvas-wrap { height: 420px; min-height: 320px; border-radius: 12px; overflow: hidden; background: radial-gradient(circle at 50% 40%, #081208 0%, #000 70%); border: 1px solid #111; }
+.universe-canvas-wrap canvas { width: 100% !important; height: 100% !important; display: block; }
+.universe-toolbar { display: flex; justify-content: space-between; gap: 12px; align-items: center; margin: 12px 0; flex-wrap: wrap; }
+.universe-error { color: #ffb3b3; font-size: 12px; background: rgba(255,45,61,.08); border: 1px solid rgba(255,45,61,.2); padding: 8px 10px; border-radius: 8px; margin-bottom: 10px; }
+
+.info-panel { margin-top: 14px; background: #080808; border: 1px solid #141414; border-radius: 12px; padding: 16px; }
+.info-panel-head { display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; margin-bottom: 12px; }
+.info-panel-head h3 { margin: 4px 0 0; font-size: 18px; color: #fff; }
+.info-panel-close { background: transparent; border: 1px solid #222; color: #aaa; width: 30px; height: 30px; border-radius: 8px; cursor: pointer; }
+.info-panel-modes { display: flex; gap: 8px; margin-bottom: 14px; flex-wrap: wrap; }
+.info-panel-modes button { background: #0f0f0f; color: #cfcfcf; border: 1px solid #1a1a1a; border-radius: 999px; padding: 8px 12px; font-size: 12px; cursor: pointer; }
+.info-panel-modes button.active { color: #39ff14; border-color: rgba(57,255,20,.35); background: rgba(57,255,20,.08); }
+.info-panel-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; }
+.info-panel-grid > div { background: #050505; border: 1px solid #111; border-radius: 10px; padding: 12px; }
+.info-panel-grid span { display: block; font-size: 10px; color: #8a8a8a; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 6px; }
+.info-panel-grid strong { color: #f2f2f2; font-size: 13px; line-height: 1.5; word-break: break-word; }
+.info-panel-provenance { margin-top: 12px; }
+.info-panel-empty { font-size: 13px; color: #bdbdbd; line-height: 1.6; padding: 10px 0; }
+
+/* Login page business-specific tweaks (base login styles in styles.css) */
+.login-business { display: grid; place-items: center; min-height: 100vh; padding: 24px; background: var(--bg); }
+.business-login-brand { margin-bottom: 26px; }
+.business-login-card { width: 100%; max-width: 420px; border-radius: 20px; padding: 36px; box-shadow: 0 12px 36px rgba(0,0,0,.14); }
+.business-login-card-head h1 { font-family: "Jost", sans-serif; font-size: 26px; }
+.business-login-card form button { border-radius: 10px; padding: 13px; }
+
+@media (max-width: 960px) {
+  .business-hero { flex-direction: column; align-items: flex-start; padding: 22px; }
+  .business-kpi-strip { grid-template-columns: 1fr; }
+  .universe-canvas-wrap { height: 340px; }
+}
+@media (max-width: 760px) {
+  .business-context-strip { padding: 8px 16px; }
+  .business-hero { padding: 20px; gap: 16px; }
+  .business-hero h2 { font-size: 22px; }
+  .business-kpi-strip { grid-template-columns: 1fr; gap: 10px; }
+  .universe-canvas-wrap { height: 300px; }
+  .legend-hint { margin-left: 0; width: 100%; }
+  .business-login-card { padding: 24px 20px; margin: 16px; }
+}
