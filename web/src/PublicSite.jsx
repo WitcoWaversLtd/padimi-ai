@@ -119,6 +119,15 @@ const HUBS = [
 
 export default function PublicSite({ onStart }) {
   const root = useReveal();
+  const heroVideo = useRef(null);
+  useEffect(() => {
+    const video = heroVideo.current;
+    if (!video) return;
+    const play = () => { video.play().catch(() => {}); };
+    video.addEventListener("canplay", play);
+    play();
+    return () => video.removeEventListener("canplay", play);
+  }, []);
   const [tab, setTab] = useState("overview");
   const [prompt, setPrompt] = useState("");
   const [menu, setMenu] = useState(false);
@@ -144,16 +153,21 @@ export default function PublicSite({ onStart }) {
 
       <main>
         <section className="site-hero">
-          <div className="hero-glow" />
-          <p className="site-eyebrow" data-reveal>UNIVERSAL BUSINESS OPERATING SYSTEM</p>
-          <h1 data-reveal><span>One platform.</span><span className="hero-accent">Every business.</span></h1>
-          <p className="site-lede" data-reveal>Relationships, operations, finance, people, workflows and AI employees — in one coherent workspace that adapts to any business, not the other way around.</p>
-          <div className="site-actions" data-reveal>
-            <button className="site-cta big" onClick={() => onStart("register")}>Create your business <span>→</span></button>
-            <button className="site-ghost big" onClick={() => onStart("login")}>Sign in</button>
+          <div className="hero-video-wrap" data-reveal>
+            <video ref={heroVideo} className="site-hero-video" autoPlay muted loop playsInline preload="metadata">
+              <source src="/media/padimi-3d-system.mp4" type="video/mp4" />
+            </video>
           </div>
-          <p className="site-caption" data-reveal>BUILD ONCE · CONFIGURE FOR MANY · INTEGRATE WITH EVERYTHING · AUTOMATE INTELLIGENTLY</p>
-          <HeroStage />
+          <div className="hero-content">
+            <p className="site-eyebrow" data-reveal>UNIVERSAL BUSINESS OPERATING SYSTEM</p>
+            <h1 data-reveal>Your whole business, one control.</h1>
+            <p className="site-lede" data-reveal>Relationships, operations, finance, people, workflows and AI employees — in one coherent workspace that adapts to any business, not the other way around.</p>
+            <div className="site-actions" data-reveal>
+              <button className="site-cta big" onClick={() => onStart("register")}>Create your business <span>→</span></button>
+              <button className="site-ghost big" onClick={() => onStart("login")}>Sign in</button>
+            </div>
+            <p className="site-caption" data-reveal>BUILD ONCE · CONFIGURE FOR MANY · INTEGRATE WITH EVERYTHING · AUTOMATE INTELLIGENTLY</p>
+          </div>
         </section>
 
         <section className="site-proof" data-reveal>
