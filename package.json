@@ -11,7 +11,9 @@
     "admin": "node node_modules/vite/bin/vite.js --config apps/admin-centre/vite.config.js",
     "web": "node node_modules/vite/bin/vite.js --config apps/business-workspace/vite.config.js",
     "dev": "node web/api/server.mjs & node node_modules/vite/bin/vite.js --config apps/business-workspace/vite.config.js & node node_modules/vite/bin/vite.js --config apps/admin-centre/vite.config.js",
-    "dev:web": "node web/api/server.mjs & node node_modules/vite/bin/vite.js --config apps/business-workspace/vite.config.js & node node_modules/vite/bin/vite.js --config apps/admin-centre/vite.config.js"
+    "dev:web": "node web/api/server.mjs & node node_modules/vite/bin/vite.js --config apps/business-workspace/vite.config.js & node node_modules/vite/bin/vite.js --config apps/admin-centre/vite.config.js",
+    "super-app": "node node_modules/vite/bin/vite.js --config apps/super-app/vite.config.js",
+    "super-app:preview": "node node_modules/vite/bin/vite.js preview --config apps/super-app/vite.config.js"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "1.32.3",
